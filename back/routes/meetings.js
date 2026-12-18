@@ -57,6 +57,45 @@ router.post('/', auth, async (req, res) => {
   res.status(201).json({ code: meeting.code });
 });
 
+// GET /api/meetings — 내 모임 목록 (호스트 + 투표 참여)
+router.get('/', auth, async (req, res) => {
+  const uid = req.user.id;
+
+  // 호스트인 모임
+  const { data: hosted } = await supabase
+    .from('meetings')
+    .select('id, code, title, status, confirmed_date, created_at')
+    .eq('host_id', uid)
+    .order('created_at', { ascending: false });
+
+  // 투표한 모임 ID 목록
+  const { data: votedRows } = await supabase
+    .from('votes')
+    .select('meeting_id')
+    .eq('user_id', uid);
+
+  const votedIds = [...new Set((votedRows || []).map(v => v.meeting_id))];
+
+  let voted = [];
+  if (votedIds.length > 0) {
+    const { data } = await supabase
+      .from('meetings')
+      .select('id, code, title, status, confirmed_date, created_at')
+      .in('id', votedIds)
+      .order('created_at', { ascending: false });
+    voted = data || [];
+  }
+
+  // 중복 제거 후 최신순 정렬
+  const hostedIds = new Set((hosted || []).map(m => m.id));
+  const merged = [
+    ...(hosted || []).map(m => ({ ...m, role: 'host' })),
+    ...voted.filter(m => !hostedIds.has(m.id)).map(m => ({ ...m, role: 'participant' })),
+  ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+  res.json(merged);
+});
+
 // GET /api/meetings/:code — 모임 정보 + 투표 집계
 router.get('/:code', auth, async (req, res) => {
   const code = req.params.code.toUpperCase();

@@ -18,7 +18,7 @@
     </div>
 
     <div id="myMeetings">
-      <p class="placeholder">아직 참여한 모임이 없어요.<br>모임 코드를 입력하거나 새 모임을 만들어보세요!</p>
+      <p class="placeholder">모임 목록을 불러오는 중...</p>
     </div>
 
     <div class="join-box">
@@ -27,13 +27,83 @@
     </div>
   </div>
 
-  <script>
-    const user = JSON.parse(localStorage.getItem('user') || 'null');
-    if (!user) location.href = 'login.html';
+  <style>
+    .meeting-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
+    .meeting-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px; border: 1.5px solid #eee; border-radius: 10px;
+      cursor: pointer; transition: border-color 0.2s, background 0.2s;
+      text-decoration: none; color: inherit;
+    }
+    .meeting-item:hover { border-color: var(--primary); background: #fff4f7; }
+    .meeting-item-title { font-weight: 600; font-size: 0.95rem; }
+    .meeting-item-meta { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .badge {
+      font-size: 0.75rem; padding: 2px 8px; border-radius: 20px;
+      white-space: nowrap; flex-shrink: 0; margin-left: 10px;
+    }
+    .badge-open { background: #fff3cd; color: #856404; }
+    .badge-confirmed { background: #d1e7dd; color: #0f5132; }
+    .badge-host { background: #fce4ec; color: #c2185b; }
+  </style>
 
-    document.getElementById('userInfo').innerHTML =
-      `<span class="avatar">${user.avatar}</span> <span>${user.nickname}</span>
-       <button class="btn-logout" onclick="logout()">로그아웃</button>`;
+  <script>
+    (async () => {
+      const user = JSON.parse(localStorage.getItem('user') || 'null');
+      const token = localStorage.getItem('token');
+      if (!user || !token) { location.href = 'login.html'; return; }
+
+      document.getElementById('userInfo').innerHTML =
+        `<span class="avatar">${user.avatar}</span> <span>${user.nickname}</span>
+         <button class="btn-logout" onclick="logout()">로그아웃</button>`;
+
+      await loadMyMeetings(token);
+    })();
+
+    async function loadMyMeetings(token) {
+      const container = document.getElementById('myMeetings');
+      try {
+        const res = await fetch('http://localhost:3000/api/meetings', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const meetings = await res.json();
+
+        if (!meetings.length) {
+          container.innerHTML = '<p class="placeholder">아직 참여한 모임이 없어요.<br>모임 코드를 입력하거나 새 모임을 만들어보세요!</p>';
+          return;
+        }
+
+        const items = meetings.map(m => {
+          const statusBadge = m.status === 'confirmed'
+            ? `<span class="badge badge-confirmed">🎉 확정됨</span>`
+            : `<span class="badge badge-open">⏳ 대기중</span>`;
+          const roleBadge = m.role === 'host'
+            ? `<span class="badge badge-host">모임장</span>`
+            : '';
+          const sub = m.status === 'confirmed' && m.confirmed_date
+            ? `확정 날짜: ${m.confirmed_date}` : '';
+          return `
+            <a class="meeting-item" href="meeting.html?code=${m.code}">
+              <div>
+                <div class="meeting-item-title">${escapeHtml(m.title)}</div>
+                ${sub ? `<div class="meeting-item-meta">${sub}</div>` : ''}
+              </div>
+              <div style="display:flex;gap:4px;align-items:center">
+                ${roleBadge}${statusBadge}
+              </div>
+            </a>`;
+        }).join('');
+
+        container.innerHTML = `<div class="meeting-list">${items}</div>`;
+      } catch (e) {
+        container.innerHTML = '<p class="placeholder">목록을 불러오지 못했어요.</p>';
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
 
     function logout() {
       localStorage.removeItem('token');
