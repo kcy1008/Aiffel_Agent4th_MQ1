@@ -12,8 +12,9 @@
     <h2>회원가입</h2>
 
     <form id="registerForm">
-      <label>이메일</label>
-      <input type="email" id="email" placeholder="hello@example.com" required maxlength="100">
+      <label>아이디 <span class="hint">(2~20자, 영문·숫자·밑줄)</span></label>
+      <input type="text" id="username" placeholder="my_id123" required
+             minlength="2" maxlength="20" pattern="[a-zA-Z0-9_]+">
 
       <label>비밀번호 <span class="hint">(6자 이상)</span></label>
       <input type="password" id="password" placeholder="••••••" required minlength="6" maxlength="100">
@@ -40,7 +41,6 @@
     ];
     const API = 'http://localhost:3000';
 
-    // 아바타 그리드 렌더링
     const grid = document.getElementById('avatarGrid');
     AVATARS.forEach(emoji => {
       const btn = document.createElement('button');
@@ -60,21 +60,18 @@
       const errorMsg = document.getElementById('errorMsg');
       errorMsg.textContent = '';
 
-      const email = document.getElementById('email').value.trim();
+      const username = document.getElementById('username').value.trim();
       const password = document.getElementById('password').value;
       const nickname = document.getElementById('nickname').value.trim();
       const avatar = document.getElementById('avatar').value;
 
-      if (!avatar) {
-        errorMsg.textContent = '아바타를 선택해주세요.';
-        return;
-      }
+      if (!avatar) { errorMsg.textContent = '아바타를 선택해주세요.'; return; }
 
       try {
         const res = await fetch(`${API}/api/auth/register`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password, nickname, avatar }),
+          body: JSON.stringify({ username, password, nickname, avatar }),
         });
         const data = await res.json();
         if (!res.ok) { errorMsg.textContent = data.error; return; }

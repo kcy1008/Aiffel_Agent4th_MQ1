@@ -7,12 +7,16 @@ const ALLOWED_AVATARS = [
   '🦁','🐮','🐸','🐵','🐔','🐧','🐦','🦆','🦉','🦋',
 ];
 
+const toEmail = (username) => `${username}@meetup.local`;
+
 // POST /api/auth/register
 router.post('/register', async (req, res) => {
-  const { email, password, nickname, avatar } = req.body;
+  const { username, password, nickname, avatar } = req.body;
 
-  if (!email || !password || !nickname || !avatar)
+  if (!username || !password || !nickname || !avatar)
     return res.status(400).json({ error: '모든 항목을 입력해주세요.' });
+  if (!/^[a-zA-Z0-9_]{2,20}$/.test(username))
+    return res.status(400).json({ error: '아이디는 2~20자의 영문·숫자·밑줄만 사용 가능합니다.' });
   if (nickname.length < 2 || nickname.length > 20)
     return res.status(400).json({ error: '닉네임은 2~20자여야 합니다.' });
   if (!ALLOWED_AVATARS.includes(avatar))
@@ -20,36 +24,41 @@ router.post('/register', async (req, res) => {
   if (password.length < 6)
     return res.status(400).json({ error: '비밀번호는 6자 이상이어야 합니다.' });
 
+  // 아이디 중복 체크
+  const { data: existing } = await supabase
+    .from('profiles')
+    .select('id')
+    .eq('username', username)
+    .maybeSingle();
+  if (existing) return res.status(400).json({ error: '이미 사용 중인 아이디입니다.' });
+
   const { data, error } = await supabase.auth.signUp({
-    email,
+    email: toEmail(username),
     password,
-    options: { data: { nickname, avatar } },
+    options: { data: { username, nickname, avatar } },
   });
 
   if (error) return res.status(400).json({ error: error.message });
-
-  // 이메일 인증 없이 바로 사용 가능하도록 서버에서 confirm 처리
-  if (data.user) {
-    await supabase.auth.admin.updateUserById(data.user.id, { email_confirm: true });
-  }
-
   res.status(201).json({ message: '회원가입 성공', userId: data.user?.id });
 });
 
 // POST /api/auth/login
 router.post('/login', async (req, res) => {
-  const { email, password } = req.body;
+  const { username, password } = req.body;
 
-  if (!email || !password)
-    return res.status(400).json({ error: '이메일과 비밀번호를 입력해주세요.' });
+  if (!username || !password)
+    return res.status(400).json({ error: '아이디와 비밀번호를 입력해주세요.' });
 
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: toEmail(username),
+    password,
+  });
 
-  if (error) return res.status(401).json({ error: '이메일 또는 비밀번호가 올바르지 않습니다.' });
+  if (error) return res.status(401).json({ error: '아이디 또는 비밀번호가 올바르지 않습니다.' });
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('nickname, avatar')
+    .select('nickname, avatar, username')
     .eq('id', data.user.id)
     .single();
 
@@ -57,7 +66,7 @@ router.post('/login', async (req, res) => {
     token: data.session.access_token,
     user: {
       id: data.user.id,
-      email: data.user.email,
+      username: profile?.username,
       nickname: profile?.nickname,
       avatar: profile?.avatar,
     },
