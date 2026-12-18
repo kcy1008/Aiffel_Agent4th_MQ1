@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>모임 만들기 — 우리 언제 만나..?</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .calendar-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .month-label { font-size: 1rem; font-weight: 700; }
+    .nav-btn {
+      background: none;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 4px 12px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .nav-btn:disabled { opacity: 0.3; cursor: default; }
+    .nav-btn:not(:disabled):hover { background: #f5f5f5; }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .day-header {
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 4px 0;
+    }
+    .day-header.sun { color: #ff7676; }
+    .day-header.sat { color: #76a9ff; }
+
+    .day-cell {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: background 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+    .day-cell:empty { cursor: default; }
+    .day-cell.past { color: #ccc; cursor: not-allowed; }
+    .day-cell.today { font-weight: 700; color: var(--primary); }
+    .day-cell.selected {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      font-weight: 700;
+    }
+    .day-cell:not(.past):not(:empty):hover:not(.selected) { background: #fff0f5; }
+    .day-cell.sun:not(.selected) { color: #ff7676; }
+    .day-cell.sat:not(.selected) { color: #76a9ff; }
+    .day-cell.past.sun, .day-cell.past.sat { color: #ccc; }
+
+    .selected-count {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: right;
+      margin-bottom: 12px;
+    }
+    .selected-count span { color: var(--primary); font-weight: 700; }
+
+    /* 완료 화면 */
+    .result-box {
+      display: none;
+      text-align: center;
+      padding: 12px 0;
+    }
+    .result-box.show { display: block; }
+    .result-box h3 { font-size: 1.1rem; margin-bottom: 8px; }
+    .code-display {
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: var(--primary);
+      background: #fff0f5;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 12px 0;
+    }
+    .copy-btn {
+      padding: 10px 20px;
+      background: var(--secondary);
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: var(--secondary-hover); }
+  </style>
+</head>
+<body>
+  <div class="card" style="max-width:500px">
+    <header class="main-header" style="margin-bottom:20px">
+      <h1 class="logo" style="font-size:1.3rem">🗓️ 우리 언제 만나..?</h1>
+      <a href="index.html" style="font-size:0.85rem;color:var(--muted);text-decoration:none">← 돌아가기</a>
+    </header>
+
+    <div id="formSection">
+      <h2 style="margin-bottom:20px">새 모임 만들기</h2>
+
+      <label>모임 제목 <span class="hint">(최대 50자)</span></label>
+      <input type="text" id="title" placeholder="예: 연말 파티 날짜 정해요!" maxlength="50" required>
+
+      <label style="margin-top:14px">전체 인원 수 <span class="hint">(참고용, 선택)</span></label>
+      <input type="number" id="totalCount" placeholder="예: 6" min="1" max="999">
+
+      <label style="margin-top:14px">후보 날짜 선택 <span class="hint">(달력에서 클릭)</span></label>
+
+      <div class="calendar-nav">
+        <button class="nav-btn" id="prevBtn" onclick="changeMonth(-1)">← 이전</button>
+        <span class="month-label" id="monthLabel"></span>
+        <button class="nav-btn" id="nextBtn" onclick="changeMonth(1)">다음 →</button>
+      </div>
+
+      <div class="calendar-grid" id="calendarGrid"></div>
+      <div class="selected-count">선택된 날짜: <span id="selectedCount">0</span>개</div>
+
+      <div id="errorMsg" class="error-msg"></div>
+      <button class="btn-primary" onclick="createMeeting()">모임 만들기</button>
+    </div>
+
+    <div class="result-box" id="resultBox">
+      <div style="font-size:2rem;margin-bottom:8px">🎉</div>
+      <h3>모임이 만들어졌어요!</h3>
+      <p style="color:var(--muted);font-size:0.9rem">아래 코드를 친구들에게 공유해주세요</p>
+      <div class="code-display" id="codeDisplay"></div>
+      <button class="copy-btn" onclick="copyCode()">코드 복사</button>
+      <div style="margin-top:16px">
+        <a href="index.html" style="color:var(--primary);font-size:0.9rem;text-decoration:none">홈으로 돌아가기</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:3000';
+    const token = localStorage.getItem('token');
+    if (!token) location.href = 'login.html';
+
+    // 달력 상태
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayStr = today.toISOString().slice(0, 10);
+
+    const baseYear = today.getFullYear();
+    const baseMonth = today.getMonth(); // 0-indexed
+    const MAX_OFFSET = 2; // 최대 2달 뒤까지
+
+    let offset = 0; // 현재 보여주는 달 (0=이번달, 1=다음달, 2=다다음달)
+    const selectedDates = new Set();
+
+    const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+    function changeMonth(dir) {
+      offset = Math.max(0, Math.min(MAX_OFFSET, offset + dir));
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const year = baseYear + Math.floor((baseMonth + offset) / 12);
+      const month = (baseMonth + offset) % 12;
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      document.getElementById('monthLabel').textContent =
+        `${year}년 ${month + 1}월`;
+      document.getElementById('prevBtn').disabled = offset === 0;
+      document.getElementById('nextBtn').disabled = offset === MAX_OFFSET;
+
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+
+      // 요일 헤더
+      DAYS.forEach((d, i) => {
+        const h = document.createElement('div');
+        h.className = 'day-header' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '');
+        h.textContent = d;
+        grid.appendChild(h);
+      });
+
+      // 빈 칸 (월 시작 전)
+      for (let i = 0; i < firstDay; i++) {
+        grid.appendChild(document.createElement('div'));
+      }
+
+      // 날짜 셀
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const cell = document.createElement('div');
+        const dow = (firstDay + d - 1) % 7;
+
+        cell.className = 'day-cell';
+        if (dow === 0) cell.classList.add('sun');
+        if (dow === 6) cell.classList.add('sat');
+        if (dateStr < todayStr) cell.classList.add('past');
+        if (dateStr === todayStr) cell.classList.add('today');
+        if (selectedDates.has(dateStr)) cell.classList.add('selected');
+        cell.textContent = d;
+        cell.dataset.date = dateStr;
+
+        if (dateStr >= todayStr) {
+          cell.addEventListener('click', () => toggleDate(dateStr, cell));
+        }
+        grid.appendChild(cell);
+      }
+    }
+
+    function toggleDate(dateStr, cell) {
+      if (selectedDates.has(dateStr)) {
+        selectedDates.delete(dateStr);
+        cell.classList.remove('selected');
+      } else {
+        selectedDates.add(dateStr);
+        cell.classList.add('selected');
+      }
+      document.getElementById('selectedCount').textContent = selectedDates.size;
+    }
+
+    async function createMeeting() {
+      const errorMsg = document.getElementById('errorMsg');
+      errorMsg.textContent = '';
+
+      const title = document.getElementById('title').value.trim();
+      const totalCount = parseInt(document.getElementById('totalCount').value) || null;
+      const dates = [...selectedDates].sort();
+
+      try {
+        const res = await fetch(`${API}/api/meetings`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({ title, total_count: totalCount, dates }),
+        });
+        const data = await res.json();
+        if (!res.ok) { errorMsg.textContent = data.error; return; }
+
+        // 성공: 결과 화면 표시
+        document.getElementById('formSection').style.display = 'none';
+        const resultBox = document.getElementById('resultBox');
+        resultBox.classList.add('show');
+        document.getElementById('codeDisplay').textContent = data.code;
+      } catch {
+        errorMsg.textContent = '서버 연결에 실패했습니다.';
+      }
+    }
+
+    function copyCode() {
+      const code = document.getElementById('codeDisplay').textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        const btn = document.querySelector('.copy-btn');
+        btn.textContent = '복사됐어요! ✓';
+        setTimeout(() => { btn.textContent = '코드 복사'; }, 2000);
+      });
+    }
+
+    // 초기 렌더링
+    renderCalendar();
+  </script>
+</body>
+</html>

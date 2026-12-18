@@ -4,6 +4,7 @@ const cors = require('cors');
 
 const supabase = require('./db/supabase');
 const authRouter = require('./routes/auth');
+const meetingsRouter = require('./routes/meetings');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -15,6 +16,7 @@ app.use(cors({
 app.use(express.json());
 
 app.use('/api/auth', authRouter);
+app.use('/api/meetings', meetingsRouter);
 
 app.get('/api/health', async (req, res) => {
   const { error } = await supabase.from('profiles').select('id').limit(1);
