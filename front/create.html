@@ -75,6 +75,10 @@
     }
     .selected-count span { color: var(--primary); font-weight: 700; }
 
+    /* 폼 세로 스택 */
+    #formSection { display: flex; flex-direction: column; gap: 8px; }
+    #formSection label { margin-top: 6px; }
+
     /* 완료 화면 */
     .result-box {
       display: none;
@@ -118,10 +122,10 @@
       <label>모임 제목 <span class="hint">(최대 50자)</span></label>
       <input type="text" id="title" placeholder="예: 연말 파티 날짜 정해요!" maxlength="50" required>
 
-      <label style="margin-top:14px">전체 인원 수 <span class="hint">(참고용, 선택)</span></label>
+      <label>전체 인원 수 <span class="hint">(참고용, 선택)</span></label>
       <input type="number" id="totalCount" placeholder="예: 6" min="1" max="999">
 
-      <label style="margin-top:14px">후보 날짜 선택 <span class="hint">(달력에서 클릭)</span></label>
+      <label>후보 날짜 선택 <span class="hint">(달력에서 클릭)</span></label>
 
       <div class="calendar-nav">
         <button class="nav-btn" id="prevBtn" onclick="changeMonth(-1)">← 이전</button>
@@ -150,20 +154,24 @@
 
   <script>
     const API = 'http://localhost:3000';
-    const token = localStorage.getItem('token');
-    if (!token) location.href = 'login.html';
 
-    // 달력 상태
+    // 달력 상태 (전역 — inline onclick에서 접근)
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const todayStr = today.toISOString().slice(0, 10);
+    // toISOString()은 UTC 기준이므로 로컬 날짜로 직접 계산
+    const todayStr = [
+      today.getFullYear(),
+      String(today.getMonth() + 1).padStart(2, '0'),
+      String(today.getDate()).padStart(2, '0'),
+    ].join('-');
 
     const baseYear = today.getFullYear();
-    const baseMonth = today.getMonth(); // 0-indexed
-    const MAX_OFFSET = 2; // 최대 2달 뒤까지
+    const baseMonth = today.getMonth();
+    const MAX_OFFSET = 2;
 
-    let offset = 0; // 현재 보여주는 달 (0=이번달, 1=다음달, 2=다다음달)
+    let offset = 0;
     const selectedDates = new Set();
+    let token = null;
 
     const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -271,8 +279,12 @@
       });
     }
 
-    // 초기 렌더링
-    renderCalendar();
+    // 초기화: 토큰 확인 후 달력 렌더링
+    (function init() {
+      token = localStorage.getItem('token');
+      if (!token) { location.href = 'login.html'; return; }
+      renderCalendar();
+    })();
   </script>
 </body>
 </html>
