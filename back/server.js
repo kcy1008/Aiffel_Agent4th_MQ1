@@ -10,11 +10,13 @@ const meetingsRouter = require('./routes/meetings');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// 로컬 개발 시 Live Server origin 허용 (배포 환경에선 같은 서버라 origin 없음)
+// 로컬 개발 시 Live Server origin 허용
+// Render는 RENDER_EXTERNAL_URL을 자동 주입 → 같은 서버 same-origin POST 허용
 const DEV_ORIGINS = ['http://localhost:5500', 'http://127.0.0.1:5500'];
-const EXTRA_ORIGINS = process.env.FRONTEND_ORIGIN
-  ? process.env.FRONTEND_ORIGIN.split(',').map(o => o.trim())
-  : [];
+const EXTRA_ORIGINS = [
+  process.env.FRONTEND_ORIGIN,    // 수동 지정 (선택)
+  process.env.RENDER_EXTERNAL_URL, // Render 자동 주입
+].filter(Boolean).flatMap(o => o.split(',').map(s => s.trim()));
 const ALLOWED_ORIGINS = [...new Set([...DEV_ORIGINS, ...EXTRA_ORIGINS])];
 
 app.use(cors({
