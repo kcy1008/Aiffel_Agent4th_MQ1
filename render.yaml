@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: meetup-server
+    runtime: node
+    region: singapore
+    rootDir: back
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      # 배포 후 Render 주소를 받으면 아래 값을 실제 주소로 업데이트
+      # (같은 서버에서 프론트를 서빙하므로 실제론 불필요하지만 예비용)
+      - key: FRONTEND_ORIGIN
+        sync: false
