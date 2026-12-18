@@ -41,8 +41,9 @@ app.get('/api/health', async (req, res) => {
 const frontDir = path.join(__dirname, '..', 'front');
 app.use(express.static(frontDir));
 
-// SPA fallback: /front/*.html 직접 접근 지원
-app.get('*', (req, res) => {
+// SPA fallback: API 외 모든 경로 → index.html
+// (Express 5 / path-to-regexp v6+에서 '*' 와일드카드 미지원 → app.use 사용)
+app.use((req, res) => {
   res.sendFile(path.join(frontDir, 'index.html'));
 });
 
