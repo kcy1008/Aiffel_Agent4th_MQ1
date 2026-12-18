@@ -86,11 +86,15 @@ router.get('/', auth, async (req, res) => {
     voted = data || [];
   }
 
+  // 확정일이 오늘보다 과거인 모임 제외
+  const today = new Date().toISOString().slice(0, 10);
+  const isActive = m => !(m.status === 'confirmed' && m.confirmed_date < today);
+
   // 중복 제거 후 최신순 정렬
   const hostedIds = new Set((hosted || []).map(m => m.id));
   const merged = [
-    ...(hosted || []).map(m => ({ ...m, role: 'host' })),
-    ...voted.filter(m => !hostedIds.has(m.id)).map(m => ({ ...m, role: 'participant' })),
+    ...(hosted || []).filter(isActive).map(m => ({ ...m, role: 'host' })),
+    ...voted.filter(m => !hostedIds.has(m.id) && isActive(m)).map(m => ({ ...m, role: 'participant' })),
   ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
   res.json(merged);
@@ -225,6 +229,27 @@ router.post('/:code/confirm', auth, async (req, res) => {
   if (error) return res.status(500).json({ error: error.message });
 
   res.json({ message: '날짜가 확정되었습니다.', confirmed_date: date });
+});
+
+// DELETE /api/meetings/:code — 모임 삭제 (모임장 전용, 연관 데이터 cascade)
+router.delete('/:code', auth, async (req, res) => {
+  const code = req.params.code.toUpperCase();
+
+  const { data: meeting } = await supabase
+    .from('meetings').select('id, host_id').eq('code', code).single();
+
+  if (!meeting) return res.status(404).json({ error: '모임을 찾을 수 없습니다.' });
+  if (meeting.host_id !== req.user.id)
+    return res.status(403).json({ error: '모임장만 삭제할 수 있습니다.' });
+
+  // 연관 데이터 순서대로 삭제 (votes → candidate_dates → meetings)
+  await supabase.from('votes').delete().eq('meeting_id', meeting.id);
+  await supabase.from('candidate_dates').delete().eq('meeting_id', meeting.id);
+
+  const { error } = await supabase.from('meetings').delete().eq('id', meeting.id);
+  if (error) return res.status(500).json({ error: error.message });
+
+  res.json({ message: '모임이 삭제되었습니다.' });
 });
 
 module.exports = router;

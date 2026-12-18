@@ -45,6 +45,14 @@
     .badge-open { background: #fff3cd; color: #856404; }
     .badge-confirmed { background: #d1e7dd; color: #0f5132; }
     .badge-host { background: #fce4ec; color: #c2185b; }
+    .meeting-item-wrap { display: flex; align-items: center; gap: 6px; }
+    .meeting-item-wrap .meeting-item { flex: 1; }
+    .btn-delete-meeting {
+      flex-shrink: 0; background: none; border: 1.5px solid #eee;
+      border-radius: 8px; padding: 6px 9px; cursor: pointer; font-size: 1rem;
+      color: var(--muted); transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-delete-meeting:hover { border-color: #e53935; color: #e53935; }
   </style>
 
   <script>
@@ -83,21 +91,46 @@
             : '';
           const sub = m.status === 'confirmed' && m.confirmed_date
             ? `확정 날짜: ${m.confirmed_date}` : '';
+          const deleteBtn = m.role === 'host'
+            ? `<button class="btn-delete-meeting" onclick="deleteMeeting(event,'${m.code}','${escapeHtml(m.title)}')">🗑</button>`
+            : '';
           return `
-            <a class="meeting-item" href="meeting.html?code=${m.code}">
-              <div>
-                <div class="meeting-item-title">${escapeHtml(m.title)}</div>
-                ${sub ? `<div class="meeting-item-meta">${sub}</div>` : ''}
-              </div>
-              <div style="display:flex;gap:4px;align-items:center">
-                ${roleBadge}${statusBadge}
-              </div>
-            </a>`;
+            <div class="meeting-item-wrap">
+              <a class="meeting-item" href="meeting.html?code=${m.code}">
+                <div>
+                  <div class="meeting-item-title">${escapeHtml(m.title)}</div>
+                  ${sub ? `<div class="meeting-item-meta">${sub}</div>` : ''}
+                </div>
+                <div style="display:flex;gap:4px;align-items:center">
+                  ${roleBadge}${statusBadge}
+                </div>
+              </a>
+              ${deleteBtn}
+            </div>`;
         }).join('');
 
         container.innerHTML = `<div class="meeting-list">${items}</div>`;
       } catch (e) {
         container.innerHTML = '<p class="placeholder">목록을 불러오지 못했어요.</p>';
+      }
+    }
+
+    async function deleteMeeting(e, code, title) {
+      e.preventDefault();
+      if (!confirm(`"${title}" 모임을 정말 삭제하시겠습니까?\n삭제하면 투표 데이터도 모두 사라집니다.`)) return;
+      const token = localStorage.getItem('token');
+      try {
+        const res = await fetch(`/api/meetings/${code}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!res.ok) {
+          const { error } = await res.json();
+          return alert(error || '삭제에 실패했습니다.');
+        }
+        await loadMyMeetings(token);
+      } catch {
+        alert('삭제 중 오류가 발생했습니다.');
       }
     }
 
