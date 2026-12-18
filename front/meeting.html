@@ -296,8 +296,8 @@
           : '';
 
         const countLabel = totalCount
-          ? `${vote_count} / ${totalCount}명`
-          : `${vote_count}명`;
+          ? `${vote_count}명 체크 / 전체 ${totalCount}명`
+          : `${vote_count}명 체크`;
 
         const item = document.createElement('div');
         item.className = 'result-item' + (isTop ? ' top-pick' : '');
