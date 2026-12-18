@@ -90,6 +90,21 @@
     .voter-name { font-weight: 600; }
     .voter-memo { color: var(--muted); font-size: 0.8rem; }
 
+    @media (max-width: 480px) {
+      /* 집계 헤더: 날짜+뱃지를 1행, 카운트+확정을 2행으로 */
+      .result-header { flex-wrap: wrap; row-gap: 4px; }
+      .result-date-text {
+        font-size: 0.88rem;
+        flex: none;        /* 고정 너비 — 줄여서 wrap 허용 */
+        white-space: nowrap;
+        order: 1;
+      }
+      .top-badge { font-size: 0.68rem; padding: 2px 6px; order: 2; }
+      .result-count { font-size: 0.78rem; flex: 1; order: 3; }
+      .confirm-btn { font-size: 0.75rem; padding: 3px 8px; order: 4; }
+      .voter-row { font-size: 0.8rem; }
+    }
+
     /* ── 확정 배너 ── */
     .confirmed-banner {
       text-align: center;
