@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>회원가입 — 모임날</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="card">
+    <h1 class="logo">🗓️ 모임날</h1>
+    <h2>회원가입</h2>
+
+    <form id="registerForm">
+      <label>이메일</label>
+      <input type="email" id="email" placeholder="hello@example.com" required maxlength="100">
+
+      <label>비밀번호 <span class="hint">(6자 이상)</span></label>
+      <input type="password" id="password" placeholder="••••••" required minlength="6" maxlength="100">
+
+      <label>닉네임 <span class="hint">(2~20자)</span></label>
+      <input type="text" id="nickname" placeholder="귀여운 닉네임" required minlength="2" maxlength="20">
+
+      <label>아바타 선택</label>
+      <div class="avatar-grid" id="avatarGrid"></div>
+      <input type="hidden" id="avatar" required>
+
+      <div id="errorMsg" class="error-msg"></div>
+
+      <button type="submit" class="btn-primary">가입하기</button>
+    </form>
+
+    <p class="switch-link">이미 계정이 있으신가요? <a href="login.html">로그인</a></p>
+  </div>
+
+  <script>
+    const AVATARS = [
+      '🐱','🐶','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯',
+      '🦁','🐮','🐸','🐵','🐔','🐧','🐦','🦆','🦉','🦋',
+    ];
+    const API = 'http://localhost:3000';
+
+    // 아바타 그리드 렌더링
+    const grid = document.getElementById('avatarGrid');
+    AVATARS.forEach(emoji => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'avatar-btn';
+      btn.textContent = emoji;
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.avatar-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        document.getElementById('avatar').value = emoji;
+      });
+      grid.appendChild(btn);
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errorMsg = document.getElementById('errorMsg');
+      errorMsg.textContent = '';
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const nickname = document.getElementById('nickname').value.trim();
+      const avatar = document.getElementById('avatar').value;
+
+      if (!avatar) {
+        errorMsg.textContent = '아바타를 선택해주세요.';
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API}/api/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password, nickname, avatar }),
+        });
+        const data = await res.json();
+        if (!res.ok) { errorMsg.textContent = data.error; return; }
+        alert('가입 완료! 로그인해주세요.');
+        location.href = 'login.html';
+      } catch {
+        errorMsg.textContent = '서버 연결에 실패했습니다.';
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>모임날</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="card">
+    <header class="main-header">
+      <h1 class="logo">🗓️ 모임날</h1>
+      <div id="userInfo" class="user-info"></div>
+    </header>
+
+    <div class="main-actions">
+      <button class="btn-primary" onclick="location.href='create.html'">+ 새 모임 만들기</button>
+    </div>
+
+    <div id="myMeetings">
+      <p class="placeholder">아직 참여한 모임이 없어요.<br>모임 코드를 입력하거나 새 모임을 만들어보세요!</p>
+    </div>
+
+    <div class="join-box">
+      <input type="text" id="codeInput" placeholder="모임 코드 입력" maxlength="8">
+      <button class="btn-secondary" onclick="joinMeeting()">참여하기</button>
+    </div>
+  </div>
+
+  <script>
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!user) location.href = 'login.html';
+
+    document.getElementById('userInfo').innerHTML =
+      `<span class="avatar">${user.avatar}</span> <span>${user.nickname}</span>
+       <button class="btn-logout" onclick="logout()">로그아웃</button>`;
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      location.href = 'login.html';
+    }
+
+    function joinMeeting() {
+      const code = document.getElementById('codeInput').value.trim().toUpperCase();
+      if (!code) return;
+      location.href = `meeting.html?code=${code}`;
+    }
+  </script>
+</body>
+</html>

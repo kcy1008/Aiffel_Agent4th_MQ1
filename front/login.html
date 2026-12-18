@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로그인 — 모임날</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="card">
+    <h1 class="logo">🗓️ 모임날</h1>
+    <h2>로그인</h2>
+
+    <form id="loginForm">
+      <label>이메일</label>
+      <input type="email" id="email" placeholder="hello@example.com" required maxlength="100">
+
+      <label>비밀번호</label>
+      <input type="password" id="password" placeholder="••••••" required maxlength="100">
+
+      <div id="errorMsg" class="error-msg"></div>
+
+      <button type="submit" class="btn-primary">로그인</button>
+    </form>
+
+    <p class="switch-link">계정이 없으신가요? <a href="register.html">회원가입</a></p>
+  </div>
+
+  <script>
+    const API = 'http://localhost:3000';
+
+    if (localStorage.getItem('token')) location.href = 'index.html';
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errorMsg = document.getElementById('errorMsg');
+      errorMsg.textContent = '';
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      try {
+        const res = await fetch(`${API}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) { errorMsg.textContent = data.error; return; }
+
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        location.href = 'index.html';
+      } catch {
+        errorMsg.textContent = '서버 연결에 실패했습니다.';
+      }
+    });
+  </script>
+</body>
+</html>
