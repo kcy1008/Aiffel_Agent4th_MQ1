@@ -1,41 +1,38 @@
--- 사용자
-CREATE TABLE IF NOT EXISTS users (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  email TEXT UNIQUE NOT NULL,
-  password_hash TEXT NOT NULL,
+-- Supabase (PostgreSQL) 스키마 참고용
+-- 실제 적용은 Supabase MCP migration으로 완료됨
+
+-- profiles: auth.users 를 확장
+CREATE TABLE IF NOT EXISTS public.profiles (
+  id UUID REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
   nickname TEXT NOT NULL,
   avatar TEXT NOT NULL,
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 모임
-CREATE TABLE IF NOT EXISTS meetings (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+-- meetings
+CREATE TABLE IF NOT EXISTS public.meetings (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   code TEXT UNIQUE NOT NULL,
   title TEXT NOT NULL,
-  host_id INTEGER NOT NULL,
+  host_id UUID NOT NULL REFERENCES public.profiles(id),
   total_count INTEGER,
-  status TEXT DEFAULT 'open',
+  status TEXT DEFAULT 'open' CHECK (status IN ('open', 'confirmed')),
   confirmed_date TEXT,
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (host_id) REFERENCES users(id)
+  created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 후보 날짜
-CREATE TABLE IF NOT EXISTS candidate_dates (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  meeting_id INTEGER NOT NULL,
-  date TEXT NOT NULL,
-  FOREIGN KEY (meeting_id) REFERENCES meetings(id)
+-- candidate_dates
+CREATE TABLE IF NOT EXISTS public.candidate_dates (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  meeting_id BIGINT NOT NULL REFERENCES public.meetings(id) ON DELETE CASCADE,
+  date TEXT NOT NULL
 );
 
--- 참여자 투표
-CREATE TABLE IF NOT EXISTS votes (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  meeting_id INTEGER NOT NULL,
-  user_id INTEGER NOT NULL,
+-- votes
+CREATE TABLE IF NOT EXISTS public.votes (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  meeting_id BIGINT NOT NULL REFERENCES public.meetings(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES public.profiles(id),
   date TEXT NOT NULL,
-  UNIQUE(meeting_id, user_id, date),
-  FOREIGN KEY (meeting_id) REFERENCES meetings(id),
-  FOREIGN KEY (user_id) REFERENCES users(id)
+  UNIQUE(meeting_id, user_id, date)
 );
