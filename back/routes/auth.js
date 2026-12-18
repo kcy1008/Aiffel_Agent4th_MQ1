@@ -1,6 +1,14 @@
 const express = require('express');
 const router = express.Router();
-const supabase = require('../db/supabase');
+const supabase = require('../db/supabase'); // DB 쿼리 전용 (service role)
+const { createClient } = require('@supabase/supabase-js');
+
+// auth 작업 전용 클라이언트 — signUp/signIn이 공유 DB 클라이언트 세션을 오염시키지 않게 함
+const authClient = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_ANON_KEY,
+  { auth: { autoRefreshToken: false, persistSession: false } }
+);
 
 const ALLOWED_AVATARS = [
   '🐱','🐶','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯',
@@ -32,7 +40,7 @@ router.post('/register', async (req, res) => {
     .maybeSingle();
   if (existing) return res.status(400).json({ error: '이미 사용 중인 아이디입니다.' });
 
-  const { data, error } = await supabase.auth.signUp({
+  const { data, error } = await authClient.auth.signUp({
     email: toEmail(username),
     password,
     options: { data: { username, nickname, avatar } },
@@ -49,7 +57,7 @@ router.post('/login', async (req, res) => {
   if (!username || !password)
     return res.status(400).json({ error: '아이디와 비밀번호를 입력해주세요.' });
 
-  const { data, error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await authClient.auth.signInWithPassword({
     email: toEmail(username),
     password,
   });
