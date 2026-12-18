@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>모임 — 우리 언제 만나..?</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ── 투표 폼 ── */
+    .vote-form-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .vote-item {
+      border: 2px solid #eee;
+      border-radius: 12px;
+      padding: 12px 14px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .vote-item.checked { border-color: var(--primary); background: #fff9fb; }
+    .vote-check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .vote-check-row input[type="checkbox"] {
+      width: 18px; height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .vote-date-label { font-size: 0.9rem; font-weight: 600; }
+    .vote-memo-input {
+      display: none;
+      margin-top: 8px;
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      outline: none;
+      box-sizing: border-box;
+    }
+    .vote-memo-input:focus { border-color: var(--primary); }
+
+    /* ── 집계 결과 ── */
+    .result-item {
+      border: 2px solid #eee;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .result-item.top-pick { border-color: var(--primary); background: #fff5f8; }
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .result-date-text { font-size: 0.95rem; font-weight: 700; flex: 1; min-width: 0; }
+    .top-badge {
+      font-size: 0.72rem;
+      background: var(--primary);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+    .result-count { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+    .confirm-btn {
+      padding: 4px 12px;
+      background: var(--secondary);
+      border: none;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .confirm-btn:hover { background: var(--secondary-hover); }
+    .vote-bar-wrap {
+      background: #f0f0f0;
+      border-radius: 10px;
+      height: 5px;
+      margin-bottom: 10px;
+    }
+    .vote-bar { background: var(--primary); height: 5px; border-radius: 10px; }
+    .voters-list { display: flex; flex-direction: column; gap: 4px; }
+    .voter-row { display: flex; align-items: baseline; gap: 6px; font-size: 0.85rem; flex-wrap: wrap; }
+    .voter-name { font-weight: 600; }
+    .voter-memo { color: var(--muted); font-size: 0.8rem; }
+
+    /* ── 확정 배너 ── */
+    .confirmed-banner {
+      text-align: center;
+      padding: 20px 0 16px;
+      border-bottom: 1px solid #eee;
+      margin-bottom: 20px;
+    }
+    .confirmed-date-text {
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: var(--primary);
+      margin-top: 8px;
+    }
+
+    .section-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .section-divider { border: none; border-top: 1px solid #eee; margin: 22px 0; }
+  </style>
+</head>
+<body>
+  <div class="card" style="max-width:520px">
+    <header class="main-header" style="margin-bottom:16px">
+      <h1 class="logo" style="font-size:1.3rem">🗓️ 우리 언제 만나..?</h1>
+      <a href="index.html" style="font-size:0.85rem;color:var(--muted);text-decoration:none">← 홈</a>
+    </header>
+
+    <div id="loadingMsg" style="text-align:center;color:var(--muted);padding:40px 0">불러오는 중...</div>
+    <div id="pageError" class="error-msg" style="display:none"></div>
+
+    <div id="meetingContent" style="display:none">
+
+      <!-- 확정 배너 (confirmed) -->
+      <div id="confirmedBanner" class="confirmed-banner" style="display:none">
+        <div style="font-size:2.5rem">🎉</div>
+        <h2 style="margin:8px 0 4px;font-size:1.2rem">우리 드디어 만난다!</h2>
+        <div id="confirmedDate" class="confirmed-date-text"></div>
+      </div>
+
+      <!-- 모임 정보 -->
+      <div style="margin-bottom:20px">
+        <h2 id="meetingTitle" style="font-size:1.15rem;margin-bottom:6px"></h2>
+        <div style="font-size:0.85rem;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap">
+          <span>코드: <strong id="meetingCode" style="letter-spacing:3px"></strong></span>
+          <span id="totalCountInfo"></span>
+        </div>
+      </div>
+
+      <!-- 투표 섹션 (open일 때만) -->
+      <div id="voteSection">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+          <span class="section-title" style="margin-bottom:0">📅 내 가능한 날짜</span>
+          <span id="voteStatus" style="font-size:0.8rem;color:var(--muted)"></span>
+        </div>
+        <div id="voteForm" class="vote-form-wrap"></div>
+        <div id="voteError" class="error-msg" style="margin-top:8px"></div>
+        <button class="btn-primary" onclick="submitVotes()" style="margin-top:12px">투표 저장하기</button>
+      </div>
+
+      <hr class="section-divider">
+
+      <!-- 집계 섹션 -->
+      <div id="resultsSection">
+        <div class="section-title">📊 날짜별 집계</div>
+        <div id="resultsList"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:3000';
+    const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+
+    let token = null;
+    let meetingCode = null;
+    let meetingData = null;
+
+    function fmtDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dow = new Date(y, m - 1, d).getDay();
+      return `${y}년 ${m}월 ${d}일 (${DOW[dow]})`;
+    }
+
+    function showPageError(msg) {
+      document.getElementById('loadingMsg').style.display = 'none';
+      const el = document.getElementById('pageError');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    async function loadMeeting() {
+      try {
+        const res = await fetch(`${API}/api/meetings/${meetingCode}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        if (!res.ok) { showPageError(data.error || '불러오기 실패'); return; }
+        meetingData = data;
+        render();
+      } catch {
+        showPageError('서버 연결에 실패했습니다.');
+      }
+    }
+
+    function render() {
+      document.getElementById('loadingMsg').style.display = 'none';
+      document.getElementById('meetingContent').style.display = 'block';
+
+      const { title, code, total_count, status, confirmed_date, candidate_dates, my_votes, is_host } = meetingData;
+
+      document.title = `${title} — 우리 언제 만나..?`;
+      document.getElementById('meetingTitle').textContent = title;
+      document.getElementById('meetingCode').textContent = code;
+      if (total_count) {
+        document.getElementById('totalCountInfo').textContent = `전체 ${total_count}명`;
+      }
+
+      if (status === 'confirmed') {
+        document.getElementById('confirmedBanner').style.display = 'block';
+        document.getElementById('confirmedDate').textContent = fmtDate(confirmed_date);
+        document.getElementById('voteSection').style.display = 'none';
+      } else {
+        const hasVoted = my_votes.length > 0;
+        document.getElementById('voteStatus').textContent =
+          hasVoted ? '✓ 투표 완료 (수정 가능)' : '아직 투표하지 않았어요';
+        renderVoteForm(candidate_dates, my_votes);
+      }
+
+      renderResults(candidate_dates, is_host, status, total_count);
+    }
+
+    function renderVoteForm(candidateDates, myVotes) {
+      const myMap = {};
+      myVotes.forEach(v => { myMap[v.date] = v.memo || ''; });
+
+      // 투표 폼은 날짜 순
+      const sorted = [...candidateDates].sort((a, b) => a.date.localeCompare(b.date));
+      const form = document.getElementById('voteForm');
+      form.innerHTML = '';
+
+      sorted.forEach(({ date }) => {
+        const checked = date in myMap;
+        const memo = myMap[date] || '';
+
+        const item = document.createElement('div');
+        item.className = 'vote-item' + (checked ? ' checked' : '');
+        item.dataset.date = date;
+
+        item.innerHTML = `
+          <label class="vote-check-row">
+            <input type="checkbox" class="vote-check"${checked ? ' checked' : ''}>
+            <span class="vote-date-label">${fmtDate(date)}</span>
+          </label>
+          <input type="text" class="vote-memo-input"
+                 placeholder="메모 (선택 · 최대 50자, 예: 저녁 7시 이후 가능)"
+                 maxlength="50"
+                 value="${memo.replace(/"/g, '&quot;')}"
+                 style="display:${checked ? 'block' : 'none'}">
+        `;
+
+        const cb = item.querySelector('.vote-check');
+        const mi = item.querySelector('.vote-memo-input');
+        cb.addEventListener('change', () => {
+          item.classList.toggle('checked', cb.checked);
+          mi.style.display = cb.checked ? 'block' : 'none';
+          if (!cb.checked) mi.value = '';
+        });
+
+        form.appendChild(item);
+      });
+    }
+
+    function renderResults(candidateDates, isHost, status, totalCount) {
+      const list = document.getElementById('resultsList');
+      list.innerHTML = '';
+
+      if (!candidateDates.length) {
+        list.innerHTML = '<p style="color:var(--muted);font-size:0.9rem">후보 날짜가 없습니다.</p>';
+        return;
+      }
+
+      const maxCount = candidateDates[0]?.vote_count || 0;
+
+      candidateDates.forEach(({ date, vote_count, voters }) => {
+        const isTop = maxCount > 0 && vote_count === maxCount;
+        const barPct = maxCount > 0 ? Math.round(vote_count / maxCount * 100) : 0;
+
+        const votersHtml = voters.length
+          ? voters.map(v =>
+              `<div class="voter-row">
+                <span>${v.avatar}</span>
+                <span class="voter-name">${v.nickname}</span>
+                ${v.memo ? `<span class="voter-memo">"${v.memo}"</span>` : ''}
+              </div>`
+            ).join('')
+          : '<span style="color:var(--muted);font-size:0.85rem">아직 없어요</span>';
+
+        const confirmBtn = (isHost && status === 'open')
+          ? `<button class="confirm-btn" data-date="${date}">확정</button>`
+          : '';
+
+        const countLabel = totalCount
+          ? `${vote_count} / ${totalCount}명`
+          : `${vote_count}명`;
+
+        const item = document.createElement('div');
+        item.className = 'result-item' + (isTop ? ' top-pick' : '');
+        item.innerHTML = `
+          <div class="result-header">
+            <span class="result-date-text">${fmtDate(date)}</span>
+            ${isTop && maxCount > 0 ? '<span class="top-badge">👑 최다 선택</span>' : ''}
+            <span class="result-count">${countLabel}</span>
+            ${confirmBtn}
+          </div>
+          <div class="vote-bar-wrap">
+            <div class="vote-bar" style="width:${barPct}%"></div>
+          </div>
+          <div class="voters-list">${votersHtml}</div>
+        `;
+
+        if (isHost && status === 'open') {
+          item.querySelector('.confirm-btn')?.addEventListener('click', () => confirmDate(date));
+        }
+
+        list.appendChild(item);
+      });
+    }
+
+    async function submitVotes() {
+      const voteError = document.getElementById('voteError');
+      voteError.textContent = '';
+
+      const votes = [];
+      document.querySelectorAll('.vote-item').forEach(item => {
+        if (item.querySelector('.vote-check').checked) {
+          votes.push({
+            date: item.dataset.date,
+            memo: item.querySelector('.vote-memo-input').value.trim(),
+          });
+        }
+      });
+
+      try {
+        const res = await fetch(`${API}/api/meetings/${meetingCode}/votes`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ votes }),
+        });
+        const data = await res.json();
+        if (!res.ok) { voteError.textContent = data.error; return; }
+        await loadMeeting();
+      } catch {
+        voteError.textContent = '서버 연결에 실패했습니다.';
+      }
+    }
+
+    async function confirmDate(date) {
+      if (!confirm(`"${fmtDate(date)}"으로 최종 확정할까요?\n확정 후에는 되돌릴 수 없어요.`)) return;
+
+      try {
+        const res = await fetch(`${API}/api/meetings/${meetingCode}/confirm`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ date }),
+        });
+        const data = await res.json();
+        if (!res.ok) { alert(data.error); return; }
+        await loadMeeting();
+      } catch {
+        alert('서버 연결에 실패했습니다.');
+      }
+    }
+
+    // 초기화
+    (function init() {
+      token = localStorage.getItem('token');
+      meetingCode = new URLSearchParams(location.search).get('code');
+      if (!token || !meetingCode) { location.href = 'index.html'; return; }
+      loadMeeting();
+    })();
+  </script>
+</body>
+</html>

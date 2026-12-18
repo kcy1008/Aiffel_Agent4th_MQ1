@@ -146,8 +146,12 @@
       <p style="color:var(--muted);font-size:0.9rem">아래 코드를 친구들에게 공유해주세요</p>
       <div class="code-display" id="codeDisplay"></div>
       <button class="copy-btn" onclick="copyCode()">코드 복사</button>
-      <div style="margin-top:16px">
-        <a href="index.html" style="color:var(--primary);font-size:0.9rem;text-decoration:none">홈으로 돌아가기</a>
+      <div style="margin-top:16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <a id="voteNowLink" href="#" class="btn-primary"
+           style="display:inline-block;text-align:center;text-decoration:none;padding:12px 24px;font-size:0.95rem">
+          📅 내 가능한 날짜 선택하기
+        </a>
+        <a href="index.html" style="color:var(--muted);font-size:0.85rem;text-decoration:none">홈으로 돌아가기</a>
       </div>
     </div>
   </div>
@@ -265,6 +269,7 @@
         const resultBox = document.getElementById('resultBox');
         resultBox.classList.add('show');
         document.getElementById('codeDisplay').textContent = data.code;
+        document.getElementById('voteNowLink').href = `meeting.html?code=${data.code}`;
       } catch {
         errorMsg.textContent = '서버 연결에 실패했습니다.';
       }
