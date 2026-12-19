@@ -129,6 +129,19 @@
   </style>
 </head>
 <body>
+  <!-- 커스텀 확인 모달 -->
+  <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-icon" id="modalIcon"></div>
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn-cancel" id="modalCancel">취소</button>
+        <button class="modal-btn modal-btn-confirm" id="modalConfirm">확인</button>
+      </div>
+    </div>
+  </div>
+
   <div class="card" style="max-width:520px">
     <header class="main-header" style="margin-bottom:16px">
       <h1 class="logo" style="font-size:1.3rem">🗓️ 우리 언제 만나..?</h1>
@@ -366,7 +379,13 @@
     }
 
     async function confirmDate(date) {
-      if (!confirm(`"${fmtDate(date)}"으로 최종 확정할까요?\n확정 후에는 되돌릴 수 없어요.`)) return;
+      const ok = await showConfirm({
+        icon: '🎉',
+        title: '날짜 확정',
+        body: `"${fmtDate(date)}"으로\n최종 확정할까요?\n확정 후에는 되돌릴 수 없어요.`,
+        confirmLabel: '확정하기',
+      });
+      if (!ok) return;
 
       try {
         const res = await fetch(`${API}/api/meetings/${meetingCode}/confirm`, {
@@ -375,11 +394,35 @@
           body: JSON.stringify({ date }),
         });
         const data = await res.json();
-        if (!res.ok) { alert(data.error); return; }
+        if (!res.ok) { showAlert(data.error); return; }
         await loadMeeting();
       } catch {
-        alert('서버 연결에 실패했습니다.');
+        showAlert('서버 연결에 실패했습니다.');
       }
+    }
+
+    function showConfirm({ icon = '❓', title, body, confirmLabel = '확인', danger = false }) {
+      return new Promise(resolve => {
+        const modal = document.getElementById('confirmModal');
+        document.getElementById('modalIcon').textContent = icon;
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalBody').textContent = body;
+        const btn = document.getElementById('modalConfirm');
+        btn.textContent = confirmLabel;
+        btn.className = 'modal-btn modal-btn-confirm' + (danger ? ' danger' : '');
+        modal.classList.remove('hidden');
+        const close = ok => {
+          modal.classList.add('hidden');
+          resolve(ok);
+        };
+        document.getElementById('modalConfirm').onclick = () => close(true);
+        document.getElementById('modalCancel').onclick = () => close(false);
+        modal.onclick = e => { if (e.target === modal) close(false); };
+      });
+    }
+
+    function showAlert(msg) {
+      return showConfirm({ icon: '⚠️', title: '알림', body: msg, confirmLabel: '확인', danger: false });
     }
 
     // 초기화

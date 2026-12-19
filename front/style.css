@@ -155,6 +155,41 @@ input:focus { border-color: var(--primary); }
 .join-box input { flex: 1; }
 .join-box button { white-space: nowrap; }
 
+/* 커스텀 확인 모달 */
+.modal-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.25);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+  animation: fadeIn 0.15s ease;
+}
+.modal-backdrop.hidden { display: none; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal-box {
+  background: #fff;
+  border-radius: 20px;
+  padding: 28px 24px 20px;
+  max-width: 320px;
+  width: 100%;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.14);
+  animation: slideUp 0.18s ease;
+}
+@keyframes slideUp { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.modal-icon { font-size: 2rem; text-align: center; margin-bottom: 10px; }
+.modal-title { font-size: 1rem; font-weight: 700; text-align: center; margin-bottom: 8px; }
+.modal-body { font-size: 0.88rem; color: var(--muted); text-align: center; line-height: 1.6; margin-bottom: 20px; white-space: pre-wrap; }
+.modal-actions { display: flex; gap: 8px; }
+.modal-btn {
+  flex: 1; padding: 11px; border: none; border-radius: 12px;
+  font-size: 0.95rem; font-weight: 700; cursor: pointer;
+  transition: filter 0.15s;
+}
+.modal-btn:hover { filter: brightness(0.95); }
+.modal-btn-cancel { background: #f3f3f3; color: var(--muted); }
+.modal-btn-confirm { background: var(--primary); color: #fff; }
+.modal-btn-confirm.danger { background: #ff5252; }
+
 /* 모바일 반응형 */
 @media (max-width: 480px) {
   body { padding: 12px; align-items: flex-start; }

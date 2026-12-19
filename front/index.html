@@ -7,6 +7,19 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- 커스텀 확인 모달 -->
+  <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-icon" id="modalIcon"></div>
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn-cancel" id="modalCancel">취소</button>
+        <button class="modal-btn modal-btn-confirm danger" id="modalConfirm">삭제</button>
+      </div>
+    </div>
+  </div>
+
   <div class="card" style="max-width:520px">
     <header class="main-header">
       <h1 class="logo">🗓️ 우리 언제 만나..?</h1>
@@ -132,7 +145,14 @@
 
     async function deleteMeeting(e, code, title) {
       e.preventDefault();
-      if (!confirm(`"${title}" 모임을 정말 삭제하시겠습니까?\n삭제하면 투표 데이터도 모두 사라집니다.`)) return;
+      const ok = await showConfirm({
+        icon: '🗑️',
+        title: '모임 삭제',
+        body: `"${title}" 모임을 삭제할까요?\n투표 데이터도 모두 사라집니다.`,
+        confirmLabel: '삭제',
+        danger: true,
+      });
+      if (!ok) return;
       const token = localStorage.getItem('token');
       try {
         const res = await fetch(`/api/meetings/${code}`, {
@@ -141,12 +161,36 @@
         });
         if (!res.ok) {
           const { error } = await res.json();
-          return alert(error || '삭제에 실패했습니다.');
+          return showAlert(error || '삭제에 실패했습니다.');
         }
         await loadMyMeetings(token);
       } catch {
-        alert('삭제 중 오류가 발생했습니다.');
+        showAlert('삭제 중 오류가 발생했습니다.');
       }
+    }
+
+    function showConfirm({ icon = '❓', title, body, confirmLabel = '확인', danger = false }) {
+      return new Promise(resolve => {
+        const modal = document.getElementById('confirmModal');
+        document.getElementById('modalIcon').textContent = icon;
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalBody').textContent = body;
+        const btn = document.getElementById('modalConfirm');
+        btn.textContent = confirmLabel;
+        btn.className = 'modal-btn modal-btn-confirm' + (danger ? ' danger' : '');
+        modal.classList.remove('hidden');
+        const close = ok => {
+          modal.classList.add('hidden');
+          resolve(ok);
+        };
+        document.getElementById('modalConfirm').onclick = () => close(true);
+        document.getElementById('modalCancel').onclick = () => close(false);
+        modal.onclick = e => { if (e.target === modal) close(false); };
+      });
+    }
+
+    function showAlert(msg) {
+      return showConfirm({ icon: '⚠️', title: '알림', body: msg, confirmLabel: '확인', danger: false });
     }
 
     function renderUpcomingBanner(meetings) {
