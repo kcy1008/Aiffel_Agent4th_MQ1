@@ -157,7 +157,7 @@ input:focus { border-color: var(--primary); }
 
 /* 모바일 반응형 */
 @media (max-width: 480px) {
-  body { padding: 12px; }
+  body { padding: 12px; align-items: flex-start; }
 
   .card { padding: 20px 16px; }
 
