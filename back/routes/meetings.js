@@ -198,7 +198,9 @@ router.post('/:code/votes', auth, async (req, res) => {
       date: v.date,
       memo: v.memo || null,
     }));
-    const { error } = await supabase.from('votes').insert(rows);
+    const { error } = await supabase.from('votes').upsert(rows, {
+      onConflict: 'meeting_id,user_id,date',
+    });
     if (error) return res.status(500).json({ error: error.message });
   }
 
