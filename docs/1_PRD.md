@@ -53,6 +53,24 @@
 
 ---
 
+## 스크린샷
+
+| 화면 | 파일 |
+|------|------|
+| 홈 — 다가오는 모임 배너 (PC) | ![홈 PC](screenshots/01_home_upcoming_pc.png) |
+| 날짜 확정 화면 (PC) | ![확정 PC](screenshots/02_confirmed_pc.png) |
+| 홈 — 로딩 (PC) | ![홈 로딩 PC](screenshots/03_home_loading_pc.jpg) |
+| 로그인 화면 (PC) | ![로그인 PC](screenshots/04_login_pc.jpg) |
+| 홈화면 (모바일) | ![홈 모바일](screenshots/05_home_mobile.jpg) |
+| 모임 만들기 (모바일) | ![모임만들기 모바일](screenshots/06_create_mobile.jpg) |
+| 투표 화면 (PC) | ![투표 PC](screenshots/07_vote_pc.jpg) |
+| 모임 만들기 — 날짜 선택 (모바일) | ![날짜선택 모바일](screenshots/09_create_date_selected_mobile.jpg) |
+| 투표 체크 후 집계 (PC) | ![집계 PC](screenshots/10_vote_checked_pc.jpg) |
+| 홈화면 — 투표 후 (모바일) | ![홈 모바일2](screenshots/11_home_mobile.jpg) |
+| 회원가입 화면 (PC) | ![회원가입 PC](screenshots/12_register_pc.jpg) |
+
+---
+
 ## 검증 기록
 
 테스트 환경: 배포 URL `https://meetup-server-485b.onrender.com` (Render, 2026-12-18 배포)  
