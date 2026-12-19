@@ -64,6 +64,7 @@
 | 홈화면 (모바일) | ![홈 모바일](screenshots/05_home_mobile.jpg) |
 | 모임 만들기 (모바일) | ![모임만들기 모바일](screenshots/06_create_mobile.jpg) |
 | 투표 화면 (PC) | ![투표 PC](screenshots/07_vote_pc.jpg) |
+| 홈화면 — 투표 저장 후 (모바일) | ![홈 모바일 투표후](screenshots/08_home_after_vote_mobile.jpg) |
 | 모임 만들기 — 날짜 선택 (모바일) | ![날짜선택 모바일](screenshots/09_create_date_selected_mobile.jpg) |
 | 투표 체크 후 집계 (PC) | ![집계 PC](screenshots/10_vote_checked_pc.jpg) |
 | 홈화면 — 투표 후 (모바일) | ![홈 모바일2](screenshots/11_home_mobile.jpg) |
