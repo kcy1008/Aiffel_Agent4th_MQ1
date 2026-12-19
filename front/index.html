@@ -13,6 +13,8 @@
       <div id="userInfo" class="user-info"></div>
     </header>
 
+    <div id="upcomingBanner" style="display:none" class="upcoming-banner"></div>
+
     <div class="main-actions">
       <button class="btn-primary" onclick="location.href='create.html'">+ 새 모임 만들기</button>
     </div>
@@ -53,6 +55,17 @@
       color: var(--muted); transition: border-color 0.2s, color 0.2s;
     }
     .btn-delete-meeting:hover { border-color: #e53935; color: #e53935; }
+    .upcoming-banner {
+      background: linear-gradient(135deg, #fff0f5 0%, #fce4ec 100%);
+      border: 1.5px solid #f8bbd0; border-radius: 12px;
+      padding: 12px 16px; margin-bottom: 12px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .upcoming-banner-icon { font-size: 1.3rem; flex-shrink: 0; }
+    .upcoming-banner-body { flex: 1; min-width: 0; }
+    .upcoming-banner-label { font-size: 0.72rem; color: #c2185b; font-weight: 600; letter-spacing: 0.03em; }
+    .upcoming-banner-title { font-weight: 700; font-size: 0.95rem; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .upcoming-banner-date { font-size: 0.82rem; color: var(--muted); margin-top: 1px; }
   </style>
 
   <script>
@@ -76,6 +89,8 @@
         });
         if (!res.ok) throw new Error(await res.text());
         const meetings = await res.json();
+
+        renderUpcomingBanner(meetings);
 
         if (!meetings.length) {
           container.innerHTML = '<p class="placeholder">아직 참여한 모임이 없어요.<br>모임 코드를 입력하거나 새 모임을 만들어보세요!</p>';
@@ -132,6 +147,29 @@
       } catch {
         alert('삭제 중 오류가 발생했습니다.');
       }
+    }
+
+    function renderUpcomingBanner(meetings) {
+      const banner = document.getElementById('upcomingBanner');
+      const today = new Date().toISOString().slice(0, 10);
+      const upcoming = meetings
+        .filter(m => m.status === 'confirmed' && m.confirmed_date && m.confirmed_date >= today)
+        .sort((a, b) => a.confirmed_date.localeCompare(b.confirmed_date))[0];
+
+      if (!upcoming) { banner.style.display = 'none'; return; }
+
+      const d = new Date(upcoming.confirmed_date + 'T00:00:00');
+      const days = ['일','월','화','수','목','금','토'];
+      const dateStr = `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${days[d.getDay()]})`;
+
+      banner.style.display = 'flex';
+      banner.innerHTML = `
+        <span class="upcoming-banner-icon">🗓️</span>
+        <div class="upcoming-banner-body">
+          <div class="upcoming-banner-label">다가오는 모임</div>
+          <div class="upcoming-banner-title">${escapeHtml(upcoming.title)}</div>
+          <div class="upcoming-banner-date">${dateStr}</div>
+        </div>`;
     }
 
     function escapeHtml(str) {
